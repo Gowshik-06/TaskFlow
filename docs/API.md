@@ -3,7 +3,7 @@
 Base path: **`/api/v1/`**
 
 All endpoints are JSON over HTTPS in production. Authentication is introduced in
-Phase 1 and is not active yet.
+Phase 2 and is not active yet.
 
 ## Response envelope
 
@@ -88,20 +88,23 @@ only when the `dev` profile is active.
 ## Planned endpoints (not implemented)
 
 The following are documented for planning only. They must not be implemented
-before their phase is approved.
+before their phase is approved. Phase 1 adds a schema and persistence layer, so
+it adds no endpoints.
 
 | Phase | Area | Example endpoints |
 |---|---|---|
-| 1 | Authentication | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `GET/PUT /api/v1/users/me` |
-| 2 | Tasks | `GET/POST /api/v1/tasks`, `GET/PUT/PATCH/DELETE /api/v1/tasks/{id}` |
-| 2 | Categories | `GET/POST /api/v1/categories`, `PUT/DELETE /api/v1/categories/{id}` |
-| 3 | Scheduler | `GET/POST /api/v1/schedules`, `PUT/DELETE /api/v1/schedules/{id}` |
-| 3 | Academics | `GET/POST /api/v1/subjects`, `PUT/DELETE /api/v1/subjects/{id}` |
-| 4 | Reminders | `GET/POST /api/v1/reminders`, `DELETE /api/v1/reminders/{id}` |
-| 4 | Notifications | `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all` |
-| 4 | Progress | `GET /api/v1/progress/summary`, `GET /api/v1/progress/trends` |
+| 2 | Authentication | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `GET/PUT /api/v1/users/me` |
+| 3 | Workspaces | `GET/POST /api/v1/workspaces`, `GET/PATCH/DELETE /api/v1/workspaces/{id}`, `GET/POST /api/v1/workspaces/{id}/members`, `PATCH/DELETE /api/v1/workspaces/{id}/members/{userId}` |
+| 4 | Projects | `GET/POST /api/v1/workspaces/{id}/projects`, `GET/PATCH/DELETE /api/v1/projects/{id}` |
+| 5 | Tasks | `GET/POST /api/v1/projects/{id}/tasks`, `GET/PUT/PATCH/DELETE /api/v1/tasks/{id}`, `PATCH /api/v1/tasks/{id}/status`, `PATCH /api/v1/tasks/{id}/position` |
+| Deferred | Categories | `GET/POST /api/v1/categories`, `PUT/DELETE /api/v1/categories/{id}` |
+| Deferred | Scheduler | `GET/POST /api/v1/schedules`, `PUT/DELETE /api/v1/schedules/{id}` |
+| Deferred | Academics | `GET/POST /api/v1/subjects`, `PUT/DELETE /api/v1/subjects/{id}` |
+| Deferred | Reminders | `GET/POST /api/v1/reminders`, `DELETE /api/v1/reminders/{id}` |
+| Deferred | Notifications | `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all` |
+| Deferred | Progress | `GET /api/v1/progress/summary`, `GET /api/v1/progress/trends` |
 
-## Authentication contract (Phase 1)
+## Authentication contract (Phase 2)
 
 - Access token: short-lived JWT held **in memory only**.
 - Refresh token: opaque value delivered in a `Secure`, `HttpOnly`,

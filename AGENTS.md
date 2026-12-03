@@ -305,6 +305,26 @@ Academic activities must integrate with the central task-management system. Do n
 - Notification preferences.
 - Week-start preference.
 
+### 5.9 Workspaces, Projects and Kanban
+
+Collaboration scope added by the TaskFlow extension. Personal and academic
+features remain available; this module adds shared work on top of them.
+
+- Workspaces containing projects.
+- Workspace membership with roles: OWNER, ADMIN, MEMBER.
+- Projects within a workspace.
+- A Kanban board per project: To Do, In Progress, Done.
+- Task assignment to workspace members.
+- Board ordering within a column.
+- Member management.
+
+Kanban columns map onto the existing task statuses (PENDING, IN_PROGRESS,
+COMPLETED). Do not add a second status field for the board.
+
+Tenancy follows ADR 0003: projects and tasks are workspace-scoped, while
+settings, categories, subjects, schedules, reminders and notifications remain
+user-scoped.
+
 ---
 
 ## 6. Authentication and Multi-User Rules
@@ -348,6 +368,23 @@ A user must never be able to read, modify or delete another user's:
 
 Security must be enforced by the backend and database relationships, not just frontend visibility.
 
+### Workspace data isolation
+
+For workspace-scoped resources, membership replaces ownership as the
+authorization predicate (ADR 0003).
+
+- Resolve the caller's membership from the security context on every
+  workspace-scoped request. Never accept a workspace ID or role from the client
+  as authority.
+- A member may act within a workspace according to their role; no one may act
+  outside their workspaces.
+- Return `404`, not `403`, for a resource outside the caller's workspaces, so
+  existence is not leaked.
+- `tasks.user_id` is `created_by`. It records authorship and never authorizes
+  access (D-022).
+- Cross-workspace references must be impossible in the database, not only in
+  service code.
+
 ---
 
 ## 7. Database Guidelines
@@ -356,7 +393,7 @@ Database:
 
 `dayflow_db`
 
-Initial tables:
+Initial tables (Flyway `V1`):
 
 1. users
 2. user_settings
@@ -367,6 +404,16 @@ Initial tables:
 7. subjects
 8. reminders
 9. notifications
+
+Workspace tenancy tables (Flyway `V2`, see ADR 0003):
+
+10. workspaces
+11. workspace_members
+12. projects
+
+`tasks` additionally gains `workspace_id`, `project_id`, `assignee_id` and
+`board_position`. Its `user_id` column becomes `created_by` in meaning (D-022);
+the column name is unchanged to avoid a destructive rename.
 
 Important rules:
 
@@ -538,16 +585,22 @@ Every implemented interactive component must have a working action and appropria
 
 ## 10. DEVELOPMENT PHASES
 
-Development must follow this order.
+Development must follow this order. One phase at a time; do not start the next
+phase without explicit approval.
 
-| Phase | Scope |
-|---|---|
-| Phase 0 | Project foundation |
-| Phase 1 | Authentication and user isolation |
-| Phase 2 | Task management and dashboard |
-| Phase 3 | Scheduler and academic planner |
-| Phase 4 | Reminders, notifications and progress |
-| Phase 5 | Stabilization, testing and deployment |
+| Phase | Scope | Status |
+|---|---|---|
+| Phase 0 | Project foundation | Complete |
+| Phase 1 | Database foundation: workspace tenancy schema | In progress |
+| Phase 2 | Backend foundation and authentication | Not started |
+| Phase 3 | Workspaces, membership and roles | Not started |
+| Phase 4 | Projects | Not started |
+| Phase 5 | Tasks, status and Kanban ordering | Not started |
+| Phase 6 | Frontend foundation | Not started |
+| Phase 7 | Frontend features | Not started |
+| Phase 8 | Frontend and backend integration | Not started |
+| Phase 9 | Testing and security | Not started |
+| Phase 10 | Final SaaS validation and deployment | Not started |
 
 ### Phase 0 — Foundation
 
@@ -562,25 +615,72 @@ Development must follow this order.
 
 Do not start feature development until the foundation is verified.
 
-### Phase 1 — Authentication
+### Phase 1 — Database Foundation
 
-Implement registration, login, logout, token refresh, profile management and user isolation.
+Add the workspace tenancy schema required by ADR 0003: `workspaces`,
+`workspace_members`, `projects`, and the `tasks` columns `workspace_id`,
+`project_id`, `assignee_id` and `board_position`. Composite workspace foreign
+keys, role constraints, and query-oriented indexes. Produce the matching JPA
+entities and repository interfaces, with no service or controller code, so
+Hibernate validation can be run against the migration in Phase 2.
 
-### Phase 2 — Tasks and Dashboard
+### Phase 2 — Backend Foundation and Authentication
 
-Implement central task management, categories, filters, pagination and real dashboard statistics.
+Register, login, logout, token refresh, profile management and user isolation.
+Layered structure (controller, service, repository, DTO), environment-based
+configuration, session management, centralized exception handling, health checks
+and API documentation.
 
-### Phase 3 — Scheduling and Academics
+### Phase 3 — Workspaces, Membership and Roles
 
-Implement daily/weekly scheduling, conflict detection, subjects and academic tasks.
+Workspace CRUD, membership management and role checks (OWNER, ADMIN, MEMBER).
+Membership resolution becomes the authorization path for everything that
+follows.
 
-### Phase 4 — Reminders and Progress
+### Phase 4 — Projects
 
-Implement reminder processing, notifications and real productivity analytics.
+Project CRUD within a workspace, archived state, pagination, filtering and
+ownership enforcement.
 
-### Phase 5 — Stabilization
+### Phase 5 — Tasks, Status and Kanban
 
-Perform integration tests, security checks, accessibility checks, responsive testing, performance review and deployment preparation.
+Task CRUD scoped to a workspace and project, assignment to members, status
+transitions mapped to board columns, and `board_position` ordering within a
+column.
+
+### Phase 6 — Frontend Foundation
+
+Routing, layout, reusable components, API client, environment configuration,
+responsive shell, and loading, empty and error states.
+
+### Phase 7 — Frontend Features
+
+Dashboard, workspace and project views, Kanban board, task creation and editing
+forms, status management, responsive layouts.
+
+### Phase 8 — Integration
+
+Connect every view to the real API. Remove mock data. Verify project and task
+CRUD, board moves and error handling end to end.
+
+### Phase 9 — Testing and Security
+
+Unit, integration, API, end-to-end and authorization tests. Dependency scanning,
+static analysis, injection assessment, secret-exposure checks and OWASP review.
+Fix findings and re-run.
+
+### Phase 10 — Final SaaS Validation
+
+Full verification of connectivity, persistence, authentication, tenant
+isolation, responsive UI and configuration. Deployment documentation and
+`.env.example`.
+
+### Deferred modules
+
+Scheduled but not part of the SaaS core, and not to be started before Phase 10
+passes: daily/weekly scheduler, academic planner, reminder and notification
+processing, and progress analytics. They build on the same `tasks` table and
+must not fork a second task subsystem.
 
 ---
 

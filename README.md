@@ -6,9 +6,10 @@ academic activities, track deadlines, receive reminders, and review productivity
 
 This repository is the **monorepo** for the DayFlow frontend and backend.
 
-> **Development status:** Phase 0 — Project Foundation.
-> Authentication, tasks, scheduling, reminders, and analytics are intentionally
-> **not implemented yet**. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+> **Development status:** Phase 1 — Database foundation (workspace tenancy).
+> The collaboration schema and its JPA entities exist, but authentication, task
+> APIs, scheduling, reminders, and analytics are intentionally **not implemented
+> yet**. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ---
 
@@ -104,7 +105,7 @@ DayFlow/
 | Tool | Required version | Notes |
 |---|---|---|
 | JDK | **21 LTS** | Required by the approved stack. |
-| Maven | 3.9+ | Not currently installed on the development machine; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). |
+| Maven | 3.9+ | Not installed system-wide. A portable 3.9.9 copy was used from `%TEMP%` for verification; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). |
 | Node.js | 20+ | Node 26 is installed locally. |
 | npm | 10+ | |
 | MySQL | **8.4 LTS** | MySQL 8.0 is compatible with the schema; 8.4 is the approved target. |
@@ -143,7 +144,8 @@ cd backend
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Flyway applies `db/migration/V1__initial_schema.sql` on first start.
+Flyway applies `db/migration/V1__initial_schema.sql` and
+`db/migration/V2__workspace_tenancy.sql` on first start.
 The API listens on `http://localhost:8080`.
 
 Health checks:
@@ -201,6 +203,8 @@ to `http://localhost:8080`.
   features without approval.
 - Every user-owned resource is scoped to the authenticated user. Ownership is
   enforced by the backend and database, never by frontend visibility alone.
+- Workspace-scoped resources are authorized by membership resolved from the
+  security context, never by a workspace ID or role sent by the client.
 - Schema changes require a new Flyway migration and an update to
   `docs/DATABASE.md`.
 - API changes require an update to `docs/API.md`.
