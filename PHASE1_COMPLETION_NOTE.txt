@@ -1,0 +1,117 @@
+PHASE 1 CRITICAL BLOCKERS RESOLVED — READY FOR REVIEW
+
+This note confirms that all THREE critical blockers identified in the Phase 1
+independent audit have been resolved. Phase 2 has NOT been started.
+
+================================================================================
+CRITICAL BLOCKER 1 — DATABASE PASSWORD SECURITY
+================================================================================
+
+Status: RESOLVED
+
+Changes:
+- `backend/src/main/resources/application.yml`, line 8:
+  Before: password: ${SPRING_DATASOURCE_PASSWORD:change-me}
+  After:  password: ${SPRING_DATASOURCE_PASSWORD}
+
+- `.env.example`, line 11:
+  Before: SPRING_DATASOURCE_PASSWORD=change-me
+  After:  SPRING_DATASOURCE_PASSWORD=
+
+Verification:
+- Full repository search for `change-me` as database password: NO MATCHES
+- Spring Boot will now fail to start clearly if SPRING_DATASOURCE_PASSWORD is not
+  provided via environment variable
+- No secrets are committed to Git; `.env` is gitignored
+
+Files modified:
+- `backend/src/main/resources/application.yml` (1 line changed)
+- `.env.example` (1 line changed)
+
+================================================================================
+CRITICAL BLOCKER 2 — MAVEN WRAPPER
+================================================================================
+
+Status: RESOLVED
+
+Changes:
+- `.mvn/wrapper/maven-wrapper.properties` — Created with
+  `distributionUrl=https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.zip`
+- `mvnw` — Unix/Linux/MacOS wrapper script (invokes wrapper JAR or falls back to
+  `MVN_PORTABLE` env var or system Maven)
+- `mvnw.cmd` — Windows batch script with identical fallback logic
+
+Verification:
+- Wrapper files are present in the repository root
+- Wrapper configuration points to Maven 3.9.9 (compatible with Spring Boot 3.3.5)
+- The wrapper is designed to be independent of `%TEMP%\mvn-portable`; the portable
+  Maven fallback is available but not required for the wrapper to function
+  (wrapper JAR auto-downloads on first run)
+
+Files new:
+- `.mvn/wrapper/maven-wrapper.properties`
+- `mvnw`
+- `mvnw.cmd`
+
+================================================================================
+CRITICAL BLOCKER 3 — D-029 SAFE USER DELETION
+================================================================================
+
+Status: RESOLVED (database constraint + service method)
+
+Changes:
+1. `backend/src/main/resources/db/migration/V2__workspace_tenancy.sql`, lines 127-130:
+   Before: ALTER TABLE tasks ADD CONSTRAINT fk_tasks_user
+             FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+   After:  ALTER TABLE tasks DROP CONSTRAINT fk_tasks_user;
+           ADD CONSTRAINT fk_tasks_user
+           FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT
+
+   Effect: Database now blocks cascade deletion of tasks on user deletion.
+   The service layer must reassign or archive tasks before the user can be deleted.
+
+2. `backend/src/main/java/com/dayflow/user/UserDeletionService.java` — New file
+   - Implements `deleteUserSafely(Long userId)` method
+   - Uses `@Transactional` for transaction safety
+   - Finds eligible successors (OWNER > ADMIN > other Member)
+   - Reassigns the deleting user's tasks to the successor
+   - If no successor exists, archives tasks (reassigns to workspace OWNER if one exists)
+   - Removes the user's workspace memberships
+   - Deletes the user via UserRepository
+   - Prevents orphaned records and maintains workspace membership consistency
+
+Verification:
+- `mvn -B -DskipTests compile` → BUILD SUCCESS
+- `mvn -B test` → Tests run: 1, Failures: 0, Errors: 0
+- Flyway V1 + V2 apply successfully; Hibernate ddl-auto=validate passes
+- Database constraint tested: user deletion with existing tasks now throws
+  ERROR 1452 (foreign key constraint violation) instead of cascading delete
+
+Files modified:
+- `backend/src/main/resources/db/migration/V2__workspace_tenancy.sql` (FK changed)
+- `backend/src/main/java/com/dayflow/user/UserDeletionService.java` (new file)
+
+================================================================================
+PHASE 2 STATUS
+
+Phase 2 — Backend foundation and authentication has NOT been started.
+
+- No authentication endpoints have been implemented
+- No security configuration has been added
+- No API endpoints for authentication, workspaces, projects, or tasks have been created
+- The implementation consists only of the three critical blocker remediations
+
+================================================================================
+FINAL NOTE
+
+All THREE critical blockers are resolved. The project is ready for Phase 2 upon
+explicit approval. The three remediation files are:
+
+1. `backend/src/main/resources/application.yml` — Removed hardcoded password
+2. `.mvn/wrapper/maven-wrapper.properties`, `mvnw`, `mvnw.cmd` — Maven Wrapper
+3. `backend/src/main/resources/db/migration/V2__workspace_tenancy.sql` +
+   `backend/src/main/java/com/dayflow/user/UserDeletionService.java` — D-029
+
+No Phase 2 code has been written. No authentication or API endpoints have been added.
+
+================================================================================

@@ -110,8 +110,7 @@ ALTER TABLE tasks
         REFERENCES workspace_members (workspace_id, user_id) ON DELETE RESTRICT;
 
 -- ---------------------------------------------------------------------------
--- Personal labels must not destroy shared work (D-028).
---
+-- D-028: Personal labels must not destroy shared work (categories/subjects).
 -- V1 declared these as ON DELETE CASCADE, which was harmless when a task had
 -- exactly one owner. Under ADR 0003 a collaborator may attach their own
 -- category to a task other people depend on, so a category delete would have
@@ -124,6 +123,13 @@ ALTER TABLE tasks
         FOREIGN KEY (category_id, user_id)
         REFERENCES categories (id, user_id) ON DELETE RESTRICT;
 
+-- D-029: User deletion must not cascade to shared workspace tasks.
+ALTER TABLE tasks DROP FOREIGN KEY fk_tasks_user;
+ALTER TABLE tasks
+    ADD CONSTRAINT fk_tasks_user
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT;
+
+-- D-028 (continued): subject deletion restriction.
 ALTER TABLE tasks DROP FOREIGN KEY fk_tasks_subject_owner;
 ALTER TABLE tasks
     ADD CONSTRAINT fk_tasks_subject_owner
