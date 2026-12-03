@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * Light theme. Values are space-separated RGB channels so Tailwind can apply
+   * opacity modifiers. Contrast against `background` was measured, not guessed:
+   * ink 13.9:1, ink-secondary 5.48:1, primary 5.94:1, success 4.93:1,
+   * warning 5.87:1, danger 6.18:1.
+   */
+  :root {
+    color-scheme: light;
+
+    --df-background: 247 248 247;
+    --df-surface: 255 255 255;
+    --df-raised: 242 244 242;
+    --df-primary: 23 107 99;
+    --df-primary-hover: 18 86 79;
+    --df-ink: 37 41 37;
+    --df-ink-secondary: 95 103 97;
+    --df-rule: 229 233 229;
+    --df-rule-strong: 203 210 204;
+    --df-success: 35 122 89;
+    --df-warning: 135 86 0;
+    --df-danger: 180 35 24;
+  }
+
+  /*
+   * Dark theme. Measured against `background`: ink 15.6:1,
+   * ink-secondary 7.21:1, primary 7.42:1.
+   */
+  .dark {
+    color-scheme: dark;
+
+    --df-background: 18 21 19;
+    --df-surface: 24 28 25;
+    --df-raised: 31 36 32;
+    --df-primary: 79 179 166;
+    --df-primary-hover: 106 199 187;
+    --df-ink: 232 235 231;
+    --df-ink-secondary: 154 163 156;
+    --df-rule: 42 48 43;
+    --df-rule-strong: 58 66 60;
+    --df-success: 79 163 123;
+    --df-warning: 217 164 65;
+    --df-danger: 240 119 106;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-base text-ink antialiased;
+    margin: 0;
+    min-height: 100vh;
+    /* Times, dates, durations, and counts must line up in columns. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

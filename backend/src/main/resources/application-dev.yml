@@ -1,0 +1,15 @@
+# Development-only overrides.
+# Activate with: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+
+spring:
+  jpa:
+    show-sql: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.dayflow: DEBUG
