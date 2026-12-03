@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 
-// DayFlow frontend build and dev-server configuration.
-// The dev server proxies API and Actuator calls to the Spring Boot backend so
-// the browser can use same-origin relative URLs during development.
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -28,5 +28,10 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.ts',
     css: true,
+  },
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
   },
 });
